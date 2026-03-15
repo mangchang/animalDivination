@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp"
+    android:orientation="vertical">
+
+    <!-- Tips履歴へ行くボタン -->
+    <Button
+        android:id="@+id/openTipsHistory"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tipsを見る" />
+
+    <!-- 結果履歴へ行くボタン -->
+    <Button
+        android:id="@+id/openResultHistory"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="占い結果を見る"
+        android:layout_marginTop="12dp"/>
+</LinearLayout>
