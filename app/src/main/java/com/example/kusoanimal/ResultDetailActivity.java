@@ -9,56 +9,58 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/**
- * 見直し詳細画面。
- * ResultListActivity から RESULT_ID を受け取り、
- * アンロック済みなら表示する。
- *
- * ※未アンロックのまま入ってきた（不正な遷移）場合は finish() で閉じる
- */
 public class ResultDetailActivity extends AppCompatActivity {
+
+    // Intentキーを定数化して、他クラスとの受け渡し時の打ち間違いを防ぐ
+    private static final String EXTRA_RESULT_ID = "RESULT_ID";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 結果表示レイアウトをそのまま流用
         setContentView(R.layout.activity_result);
 
-        // どの結果を表示するか受け取る
-        int resultId = getIntent().getIntExtra("RESULT_ID", -1);
+        int resultId = getIntent().getIntExtra(EXTRA_RESULT_ID, -1);
 
-        // IDが不正 or アンロックされてないなら閉じる
+        // IDが不正、またはアンロックされていない場合は画面を閉じて不正表示を防ぐ
         if (resultId < 0 || !ResultUnlockStore.isUnlocked(this, resultId)) {
             finish();
             return;
         }
 
-        // 固定文言（textView6）を特定IDだけ差し替え
         TextView label = findViewById(R.id.textView6);
+        TextView result = findViewById(R.id.result);
+        ImageView resultImage = findViewById(R.id.resultImage);
+        Button end = findViewById(R.id.end);
+
+        // 特定の結果IDのときだけ見出しテキストを変更する
         if (resultId == 5) {
             label.setText(R.string.specialResult);
         }
 
-        // resources から結果文章＆画像を取得
         TypedArray resultArray = getResources().obtainTypedArray(R.array.results);
         TypedArray imageArray = getResources().obtainTypedArray(R.array.images);
 
-        String resultStr = resultArray.getString(resultId);
-        Drawable resultDrawable = imageArray.getDrawable(resultId);
+        try {
+            // 配列サイズとresultIdのズレがあってもクラッシュしないように範囲チェックを行う
+            if (resultId >= resultArray.length() || resultId >= imageArray.length()) {
+                finish();
+                return;
+            }
 
-        // 表示
-        TextView result = findViewById(R.id.result);
-        ImageView resultImage = findViewById(R.id.resultImage);
-        result.setText(resultStr);
-        resultImage.setImageDrawable(resultDrawable);
+            String resultStr = resultArray.getString(resultId);
+            Drawable resultDrawable = imageArray.getDrawable(resultId);
 
-        // recycle
-        resultArray.recycle();
-        imageArray.recycle();
+            // nullが返った場合でも表示が崩れないよう安全にセットする
+            result.setText(resultStr != null ? resultStr : "");
+            resultImage.setImageDrawable(resultDrawable);
+        } finally {
+            // TypedArrayは使用後にrecycleして内部リソースを解放する
+            resultArray.recycle();
+            imageArray.recycle();
+        }
 
-        // ボタンの文言と動作を「一覧に戻る」にする
-        Button end = findViewById(R.id.end);
+        // 戻るボタンを「一覧画面に戻る」に変更し、押すとこの画面だけ閉じる
         end.setText("一覧画面に戻る");
         end.setOnClickListener(v -> finish());
     }

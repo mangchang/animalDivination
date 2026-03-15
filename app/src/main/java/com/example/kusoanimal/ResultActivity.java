@@ -21,6 +21,9 @@ import androidx.appcompat.app.AppCompatActivity;
  */
 public class ResultActivity extends AppCompatActivity {
 
+    // RESULT_ID を受け取るキーを定数化して、Intent受け渡し時の打ち間違いを防ぐ
+    private static final String EXTRA_RESULT_ID = "RESULT_ID";
+
     @Override
     public void onBackPressed() { }
 
@@ -28,47 +31,51 @@ public class ResultActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 結果表示レイアウトを表示
         setContentView(R.layout.activity_result);
 
-        // どの結果を表示するかを受け取る
-        int resultId = getIntent().getIntExtra("RESULT_ID", -1);
+        int resultId = getIntent().getIntExtra(EXTRA_RESULT_ID, -1);
         if (resultId < 0) {
-            // 受け取りミスなどの場合は終了
             finish();
             return;
         }
 
-        // 固定文言（textView6）を特定IDだけ差し替え
         TextView label = findViewById(R.id.textView6);
+        TextView result = findViewById(R.id.result);
+        ImageView resultImage = findViewById(R.id.resultImage);
+        Button end = findViewById(R.id.end);
+
         if (resultId == 5) {
+            // 特定の結果IDのときだけ、見出し文言を差し替える
             label.setText(R.string.specialResult);
         }
 
-        // 「結果を見た」のでアンロック保存（永続化）
         ResultUnlockStore.unlock(this, resultId);
 
-        // 結果文章＆画像をresourcesから取り出す
         TypedArray resultArray = getResources().obtainTypedArray(R.array.results);
         TypedArray imageArray = getResources().obtainTypedArray(R.array.images);
 
-        String resultStr = resultArray.getString(resultId);
-        Drawable resultDrawable = imageArray.getDrawable(resultId);
+        try {
+            // 配列の範囲外アクセスを防ぎ、resources数とresultIdのズレがあっても安全に終了する
+            if (resultId >= resultArray.length() || resultId >= imageArray.length()) {
+                finish();
+                return;
+            }
 
-        // 画面のViewに表示
-        TextView result = findViewById(R.id.result);
-        ImageView resultImage = findViewById(R.id.resultImage);
-        result.setText(resultStr);
-        resultImage.setImageDrawable(resultDrawable);
+            String resultStr = resultArray.getString(resultId);
+            Drawable resultDrawable = imageArray.getDrawable(resultId);
 
-        // 後片付け
-        resultArray.recycle();
-        imageArray.recycle();
+            // nullが返っても画面表示が崩れにくいように、空文字と画像クリアで表示する
+            result.setText(resultStr != null ? resultStr : "");
+            resultImage.setImageDrawable(resultDrawable);
+        } finally {
+            // 途中でreturnしても必ずrecycleされるようにして、TypedArrayの解放漏れを防ぐ
+            resultArray.recycle();
+            imageArray.recycle();
+        }
 
-        // 「終了」ボタン（メインに戻す）
-        Button end = findViewById(R.id.end);
         end.setText(getString(R.string.oneMore));
         end.setOnClickListener(v -> {
+            // メイン画面に戻ったあと、この結果画面が履歴に残らないようにしている
             startActivity(new Intent(this, MainActivity.class));
             finish();
         });

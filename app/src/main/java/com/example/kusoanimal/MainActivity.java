@@ -3,15 +3,19 @@ package com.example.kusoanimal;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
-import android.view.View;
+import android.os.Looper; // ★追加
 import android.widget.Button;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
     @Override
-    public void onBackPressed() { }
+    public void onBackPressed() {
+        // 何もしない
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,14 +26,13 @@ public class MainActivity extends AppCompatActivity {
         final Button historyButton = findViewById(R.id.history);
 
         // 「占いスタート」→ TipsActivity
-        startButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                startButton.setEnabled(false);
-                new Handler().postDelayed(() -> startButton.setEnabled(true), 1000L);
+        startButton.setOnClickListener(v -> {
+            startButton.setEnabled(false);
 
-                Intent intent = new Intent(MainActivity.this, TipsActivity.class);
-                startActivity(intent);
-            }
+            handler.postDelayed(() -> startButton.setEnabled(true), 1000L);
+
+            Intent intent = new Intent(MainActivity.this, TipsActivity.class);
+            startActivity(intent);
         });
 
         // 「見直し」→ 選ぶ画面（HistoryMenuActivity）
